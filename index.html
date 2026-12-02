@@ -1,0 +1,669 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>แผนผัง</title>
+<meta name="description" content="เว็บทำแผนผังความคิด ใช้ฟรีในเบราว์เซอร์ ไม่ต้องสมัคร">
+<link rel="icon" href="favicon.png">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&family=Mitr:wght@400;500&family=Noto+Sans+Thai:wght@400;500;600&display=swap');
+:root{
+  --sw:268px;
+  --line:#2b2621;--ink:#2b2621;--muted:#8c7f6d;--faint:#b9ab92;
+  --paper:#fdf7e8;--paper-2:#f4ead2;--rule:#e6d9bb;--key:#fbf3df;--key-depth:#a08a66;
+  --sage:#8fc4ae;--sage-d:#3f7d68;--pin:#d9573f;--late:#c8432f;--drop:rgba(40,25,10,.25);
+  --pixel:'Pixelify Sans','Mitr',monospace;--head:'Mitr','Noto Sans Thai',sans-serif;--sans:'Noto Sans Thai','Mitr',sans-serif;
+  --o2:0 -2px 0 0 var(--line),0 2px 0 0 var(--line),-2px 0 0 0 var(--line),2px 0 0 0 var(--line);
+  --o3:0 -3px 0 0 var(--line),0 3px 0 0 var(--line),-3px 0 0 0 var(--line),3px 0 0 0 var(--line);
+  --o4:0 -4px 0 0 var(--line),0 4px 0 0 var(--line),-4px 0 0 0 var(--line),4px 0 0 0 var(--line);
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#fbf6e9;color:var(--ink);font:14px/1.5 var(--sans)}
+button{font:inherit}
+
+/* ---------- แถบบน ---------- */
+.bar{position:fixed;top:0;left:var(--sw);right:0;z-index:5;display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:14px 18px;pointer-events:none}
+.bar>*{pointer-events:auto}
+.btn-px{display:inline-flex;align-items:center;gap:8px;border:0;background:var(--key);color:var(--ink);padding:6px 12px;font:500 13px var(--head);cursor:pointer;box-shadow:var(--o3),0 6px 0 0 var(--key-depth);white-space:nowrap}
+.btn-px:active{transform:translateY(3px);box-shadow:var(--o3),0 3px 0 0 var(--key-depth)}
+.btn-px.primary{background:var(--sage);box-shadow:var(--o3),0 6px 0 0 var(--sage-d)}
+.btn-px svg{width:14px;height:14px;shape-rendering:crispEdges}
+.brand{display:flex;align-items:center;gap:10px;background:var(--paper);padding:5px 12px 5px 5px;box-shadow:var(--o3),6px 6px 0 0 var(--drop)}
+.logo{width:30px;height:30px;display:grid;place-items:center;background:#f8e3a6;font:700 17px var(--head);box-shadow:var(--o2),inset -3px -3px 0 0 #d9b860}
+.brand small{display:block;font:600 10px var(--pixel);letter-spacing:.14em;color:var(--muted);line-height:1}
+.title-in{border:0;background:transparent;font:500 17px var(--head);color:var(--ink);width:220px;outline:0;padding:0}
+.title-in:focus{background:#fff;box-shadow:0 2px 0 0 var(--sage-d)}
+.title-in:hover:not(:focus){box-shadow:0 2px 0 0 var(--faint);cursor:text}
+.pen{border:0;background:transparent;cursor:pointer;color:var(--muted);font-size:14px;padding:0 2px}
+.pen:hover{color:var(--ink)}
+.spacer{flex:1}
+.chip{font:500 12px var(--head);color:var(--muted);background:var(--paper);padding:3px 10px;box-shadow:var(--o2)}
+
+/* ---------- กระดาษ ---------- */
+#board{position:fixed;top:0;right:0;bottom:0;left:var(--sw);cursor:grab;touch-action:none;
+  background-color:#fbf6e9;
+  background-image:linear-gradient(rgba(140,127,109,.16) 1px,transparent 1px),linear-gradient(90deg,rgba(140,127,109,.16) 1px,transparent 1px),
+    linear-gradient(rgba(140,127,109,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(140,127,109,.07) 1px,transparent 1px)}
+#board.panning{cursor:grabbing}
+#world{position:absolute;left:0;top:0;transform-origin:0 0}
+#edges{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none}
+#edges path{fill:none;stroke-width:3.2;stroke-linecap:round}
+
+/* ---------- กล่องความคิด ---------- */
+.node{position:absolute;transform:translate(-50%,-50%);width:max-content;min-width:60px;max-width:280px;padding:7px 14px;
+  background:#fff;color:var(--ink);font:500 15px/1.45 var(--sans);text-align:center;white-space:pre-wrap;overflow-wrap:anywhere;
+  box-shadow:var(--o2),4px 4px 0 0 var(--drop);cursor:pointer;user-select:none;outline:none}
+.node.l1{font:500 16px/1.4 var(--head);padding:8px 16px;background:var(--tint);box-shadow:var(--o3),5px 5px 0 0 var(--drop)}
+.node.deep{background:#fffdf7;box-shadow:var(--o2),inset 0 -4px 0 0 var(--c),3px 3px 0 0 var(--drop)}
+.node.root{font:500 21px/1.35 var(--head);padding:12px 22px;background:var(--ink);color:var(--paper);max-width:340px;
+  box-shadow:var(--o4),inset -4px -4px 0 0 #000,7px 7px 0 0 var(--drop)}
+.node.free{background:#f8e3a6;box-shadow:var(--o2),inset -3px -3px 0 0 #d9b860,4px 4px 0 0 var(--drop)}
+.node.sel{outline:3px dashed var(--pin);outline-offset:6px}
+/* outer glow: เรืองแสงตามสีกิ่ง (ใช้ drop-shadow จะได้เรืองรอบนอกกล่อง ไม่ทับตัวกล่อง) */
+.node{--glow:rgba(43,38,33,.18);filter:drop-shadow(0 0 7px var(--glow));transition:filter .2s}
+.node:hover{filter:drop-shadow(0 0 12px var(--glow)) drop-shadow(0 0 3px var(--glow))}
+.node.root{--glow:rgba(255,196,90,.85)}
+.node.free{--glow:rgba(240,190,60,.75)}
+.node.sel,.node.editing{animation:glowpulse 1.6s ease-in-out infinite}
+@keyframes glowpulse{0%,100%{filter:drop-shadow(0 0 8px var(--glow))}50%{filter:drop-shadow(0 0 18px var(--glow)) drop-shadow(0 0 5px var(--glow))}}
+#edges path{filter:drop-shadow(0 0 3px var(--g))}
+@media (prefers-reduced-motion:reduce){.node.sel,.node.editing{animation:none}}
+.node.drop{outline:3px solid var(--sage-d);outline-offset:6px}
+.node.editing{cursor:text;user-select:text;outline:3px solid var(--sage-d);outline-offset:6px}
+.node:empty::before{content:"พิมพ์ความคิด…";color:var(--faint)}
+
+/* ---------- แถบเครื่องมือข้างกล่องที่เลือก ---------- */
+.tools{position:fixed;z-index:4;display:flex;gap:10px;padding:6px 8px;background:var(--paper);box-shadow:var(--o3),5px 5px 0 0 var(--drop);transform:translate(-50%,0)}
+.tools[hidden]{display:none}
+.tools button{border:0;background:var(--key);color:var(--ink);padding:3px 9px;font:500 12px var(--head);cursor:pointer;box-shadow:var(--o2),0 4px 0 0 var(--key-depth);white-space:nowrap}
+.tools button:active{transform:translateY(2px);box-shadow:var(--o2),0 2px 0 0 var(--key-depth)}
+.tools button.del{background:transparent;box-shadow:none;color:var(--late)}
+.swatches{position:fixed;z-index:4;display:flex;gap:8px;padding:8px;background:var(--paper);box-shadow:var(--o3),5px 5px 0 0 var(--drop);transform:translate(-50%,0)}
+.swatches[hidden]{display:none}
+.swatches button{width:22px;height:22px;border:0;cursor:pointer;box-shadow:var(--o2)}
+
+/* ---------- หน้าต่าง ---------- */
+.veil{position:fixed;inset:0;z-index:10;background:rgba(30,20,10,.4);display:grid;place-items:center;padding:20px}
+.veil[hidden]{display:none}
+.modal{width:min(430px,100%);padding:22px;display:grid;gap:14px;background:var(--paper);box-shadow:var(--o4),inset 0 0 0 4px var(--paper),inset 0 0 0 8px var(--rule),10px 10px 0 0 rgba(0,0,0,.3)}
+.modal h3{margin:0;font:500 19px var(--head)}
+.modal p.sub{margin:-10px 0 0;font:600 11px var(--pixel);letter-spacing:.12em;color:var(--muted)}
+.acts{display:flex;justify-content:flex-end;gap:14px;align-items:center}
+.help{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font:400 13px var(--sans)}
+.help kbd{font:600 12px var(--pixel);background:#fff;padding:1px 6px;box-shadow:var(--o2);white-space:nowrap;justify-self:start}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:12;background:var(--ink);color:var(--paper);padding:8px 16px;font:500 14px var(--head);box-shadow:0 -3px 0 0 var(--paper),0 3px 0 0 var(--paper),-3px 0 0 0 var(--paper),3px 0 0 0 var(--paper)}
+.toast[hidden]{display:none}
+.zoom{position:fixed;right:18px;bottom:18px;z-index:5;display:flex;gap:10px;align-items:center}
+
+/* ---------- แถบรายการแผนผังด้านซ้าย (แบบ Claude) ---------- */
+#side{position:fixed;top:0;left:0;bottom:0;width:268px;z-index:6;display:flex;flex-direction:column;
+  background:#f4ead2;box-shadow:3px 0 0 0 var(--line),8px 0 0 0 rgba(40,25,10,.08);transition:transform .18s steps(3)}
+body.side-closed{--sw:0px}
+body.side-closed #side{transform:translateX(-110%);visibility:hidden;transition:transform .18s steps(3),visibility 0s .18s}   /* แถบกว้างเท่าเดิม แค่เลื่อนออกไปซ่อน */
+.side-head{display:flex;align-items:center;gap:8px;padding:14px 12px 10px}
+.side-head .name{flex:1;font:500 16px var(--head)}
+.side-head .name small{display:block;font:600 10px var(--pixel);letter-spacing:.14em;color:var(--muted);line-height:1}
+.icon-btn{width:32px;height:30px;display:grid;place-items:center;border:0;background:var(--key);color:var(--ink);cursor:pointer;box-shadow:var(--o2),0 4px 0 0 var(--key-depth);padding:0}
+.icon-btn:active{transform:translateY(2px);box-shadow:var(--o2),0 2px 0 0 var(--key-depth)}
+.icon-btn svg{width:14px;height:14px;shape-rendering:crispEdges}
+.side-new{margin:4px 12px 10px;justify-content:center}
+.side-search{margin:0 12px 10px;border:0;padding:7px 10px;font:400 14px var(--sans);background:#fff;color:var(--ink);outline:0;box-shadow:var(--o2)}
+.side-search:focus{box-shadow:0 -2px 0 0 var(--sage-d),0 2px 0 0 var(--sage-d),-2px 0 0 0 var(--sage-d),2px 0 0 0 var(--sage-d)}
+.side-list{flex:1;overflow:auto;padding:2px 8px 12px}
+.side-group{font:600 11px var(--pixel);letter-spacing:.12em;color:var(--muted);padding:12px 8px 4px;text-transform:uppercase}
+.side-item{position:relative;display:flex;align-items:center;gap:8px;padding:7px 8px;margin:1px 0;cursor:pointer;color:var(--ink)}
+.side-item:hover{background:rgba(255,255,255,.55)}
+.side-item.cur{background:#fff;box-shadow:var(--o2)}
+.side-item .t{flex:1;min-width:0;font:400 14px var(--sans);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.side-item.cur .t{font-weight:600}
+.side-item .n{font:600 10px var(--pixel);color:var(--faint)}
+.side-item .x,.side-item .rn{border:0;background:transparent;cursor:pointer;color:var(--muted);font-size:17px;line-height:1;padding:0 4px;opacity:0}
+.side-item .rn{font-size:14px}
+.side-item:hover .rn,.side-item .rn:focus-visible{opacity:1}
+.side-item .rn:hover{color:var(--ink)}
+.side-item input.ren{flex:1;min-width:0;border:0;padding:2px 6px;font:500 14px var(--sans);background:#fff;color:var(--ink);outline:0;box-shadow:0 0 0 2px var(--sage-d)}
+.side-item:hover .x,.side-item .x:focus-visible{opacity:1}
+.side-item .x:hover{color:var(--late)}
+.side-empty{padding:16px 8px;color:var(--muted);font:400 13px var(--sans)}
+.side-foot{padding:10px 12px 14px;box-shadow:0 -2px 0 0 var(--rule)}
+#openSide{display:none}
+body.side-closed #openSide{display:grid}
+.zoom .chip{min-width:52px;text-align:center}
+@media (max-width:720px){.bar{gap:12px;padding:10px}.title-in{width:120px}.tools{left:50%!important;top:auto!important;bottom:70px;flex-wrap:wrap;justify-content:center;width:max-content;max-width:94vw}.swatches{left:50%!important;top:auto!important;bottom:130px}}
+</style>
+</head>
+<body>
+<aside id="side" aria-label="แผนผังทั้งหมด">
+  <div class="side-head">
+    <div class="name">แผนผังทั้งหมด<small>MAPS</small></div>
+    <button class="icon-btn" id="closeSide" title="พับแถบเก็บ" aria-label="พับแถบเก็บ"><svg viewBox="0 0 9 9" fill="currentColor"><rect x="0" y="0" width="9" height="1"/><rect x="0" y="8" width="9" height="1"/><rect x="0" y="0" width="1" height="9"/><rect x="8" y="0" width="1" height="9"/><rect x="3" y="0" width="1" height="9"/><rect x="5" y="4" width="2" height="1"/><rect x="6" y="3" width="1" height="3"/></svg></button>
+  </div>
+  <button class="btn-px primary side-new" id="sideNew">+ แผนผังใหม่</button>
+  <input class="side-search" id="sideSearch" placeholder="ค้นหาแผนผัง…" aria-label="ค้นหาแผนผัง">
+  <div class="side-list" id="sideList"></div>
+</aside>
+<div id="board"><div id="world"><svg id="edges"></svg></div></div>
+
+<div class="bar">
+  <button class="icon-btn" id="openSide" title="เปิดแถบแผนผังทั้งหมด" aria-label="เปิดแถบแผนผังทั้งหมด"><svg viewBox="0 0 9 9" fill="currentColor"><rect x="0" y="0" width="9" height="1"/><rect x="0" y="8" width="9" height="1"/><rect x="0" y="0" width="1" height="9"/><rect x="8" y="0" width="1" height="9"/><rect x="3" y="0" width="1" height="9"/><rect x="5" y="4" width="2" height="1"/><rect x="5" y="3" width="1" height="3"/></svg></button>
+  <div class="brand"><div class="logo">ผ</div><div><div style="display:flex;align-items:center;gap:4px"><input class="title-in" id="mapTitle" placeholder="ชื่อแผนผัง" aria-label="ชื่อแผนผัง" title="คลิกเพื่อแก้ชื่อแผนผัง"><button class="pen" id="penTitle" title="แก้ชื่อแผนผัง" aria-label="แก้ชื่อแผนผัง">✎</button></div><small>PLANNER</small></div></div>
+  <div class="spacer"></div>
+  <span class="chip" id="status">กำลังโหลด…</span>
+  <button class="btn-px" id="importBtn" title="เปิดไฟล์แผนผัง (.json) ที่เคยบันทึกไว้">นำเข้า</button>
+  <button class="btn-px" id="exportBtn" title="บันทึกแผนผังนี้เป็นไฟล์ .json ลงเครื่อง">ส่งออก</button>
+  <input type="file" id="importFile" accept=".json,application/json" hidden>
+  <button class="btn-px" id="arrange" title="จัดกิ่งให้เป็นระเบียบ">จัดเรียง</button>
+  <button class="btn-px" id="helpBtn" title="วิธีใช้">?</button>
+</div>
+
+<div class="zoom">
+  <button class="btn-px" id="zout" title="ซูมออก">−</button>
+  <span class="chip" id="zlabel">100%</span>
+  <button class="btn-px" id="zin" title="ซูมเข้า">+</button>
+  <button class="btn-px" id="fit" title="พอดีจอ (Ctrl+0)">พอดีจอ</button>
+</div>
+
+<div class="tools" id="tools" hidden>
+  <button data-t="edit" title="แก้ข้อความในกล่อง (ดับเบิลคลิก / F2)">✎ แก้ไข</button>
+  <button data-t="child" title="Tab">+ กิ่งย่อย</button>
+  <button data-t="sib" title="Enter">+ กิ่งข้าง</button>
+  <button data-t="color" title="เปลี่ยนสีกิ่ง">สี</button>
+  <button data-t="del" class="del" title="Delete">ลบ</button>
+</div>
+<div class="swatches" id="swatches" hidden></div>
+
+<div class="veil" id="helpVeil" hidden>
+  <div class="modal">
+    <h3>วิธีใช้แผนผัง</h3><p class="sub">HOW TO</p>
+    <div class="help">
+      <kbd>Tab</kbd><span>เพิ่มกิ่งย่อยจากกล่องที่เลือก</span>
+      <kbd>Enter</kbd><span>เพิ่มกิ่งข้างๆ (ระดับเดียวกัน)</span>
+      <kbd>ดับเบิลคลิก / F2</kbd><span>แก้ข้อความ · Shift+Enter ขึ้นบรรทัดใหม่</span>
+      <kbd>Delete</kbd><span>ลบกล่อง (รวมกิ่งย่อย)</span>
+      <kbd>ลูกศร</kbd><span>เลื่อนไปกล่องข้างๆ</span>
+      <kbd>ลากกล่อง</kbd><span>ย้ายกล่องพร้อมกิ่งย่อย · วางทับกล่องอื่น = ย้ายไปเป็นกิ่งของกล่องนั้น</span>
+      <kbd>ดับเบิลคลิกที่ว่าง</kbd><span>แปะความคิดลอยๆ (กระดาษโน้ตเหลือง)</span>
+      <kbd>ลากที่ว่าง / ลูกกลิ้ง</kbd><span>เลื่อนกระดาษ / ซูม</span>
+      <kbd>Ctrl+Z / Ctrl+Y</kbd><span>ย้อนกลับ / ทำซ้ำ</span>
+      <kbd>ส่งออก / นำเข้า</kbd><span>เก็บแผนผังเป็นไฟล์ไว้สำรอง หรือย้ายไปเครื่องอื่น · แผนผังเก็บอยู่ในเบราว์เซอร์นี้เท่านั้น ถ้าล้างข้อมูลเว็บจะหาย</span>
+    </div>
+    <div class="acts"><button class="btn-px" id="helpClose">เข้าใจแล้ว</button></div>
+  </div>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const PAL = ['#d9573f','#3f7d68','#e0a030','#4a7fc0','#8a5fb8','#d0558a','#6b7f2a','#c48a3a'];
+const TINT = {'#d9573f':'#f9d6cf','#3f7d68':'#cfe8dd','#e0a030':'#f8e3a6','#4a7fc0':'#d3e2f5','#8a5fb8':'#e5daf3','#d0558a':'#f6d3e2','#6b7f2a':'#e1e8c9','#c48a3a':'#f2dfc4'};
+const uid = () => Math.random().toString(16).slice(2, 14);
+const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+const board = $('#board'), world = $('#world'), svg = $('#edges');
+let map = null, byId = {}, sel = null, editing = null, view = {x:0, y:0, z:1};
+let undoStack = [], redoStack = [], saveTimer = null, dirty = false;
+
+/* ---------- ข้อมูลกิ่ง ---------- */
+const kids = id => map.nodes.filter(n => n.parent === id);
+const root = () => map.nodes.find(n => !n.parent && n.root !== false && n === map.nodes[0]) || map.nodes[0];
+function depth(n){ let d = 0; while(n && n.parent){ n = byId[n.parent]; d++; } return d; }
+function l1(n){ while(n && n.parent && byId[n.parent] && byId[n.parent].parent) n = byId[n.parent]; return n; }
+function colorOf(n){
+  if(!n.parent) return n.color || null;
+  if(n.color) return n.color;
+  const top = l1(n); if(top.color) return top.color;
+  const sibs = kids(top.parent); return PAL[Math.max(0, sibs.indexOf(top)) % PAL.length];
+}
+function sideOf(n){                       // กิ่งอยู่ฝั่งขวา (1) หรือซ้าย (-1) ของหัวข้อหลัก
+  const top = l1(n); if(!top || !top.parent) return 1;
+  const r = byId[top.parent]; return top.x >= r.x ? 1 : -1;
+}
+function subtree(id){ const out = [id]; for(let i = 0; i < out.length; i++) kids(out[i]).forEach(k => out.push(k.id)); return out; }
+function reindex(){ byId = {}; map.nodes.forEach(n => byId[n.id] = n); }
+
+/* ---------- ประวัติย้อนกลับ ---------- */
+function commit(){ undoStack.push(JSON.stringify(map.nodes)); if(undoStack.length > 80) undoStack.shift(); redoStack = []; }
+function undo(){ if(!undoStack.length) return; redoStack.push(JSON.stringify(map.nodes)); map.nodes = JSON.parse(undoStack.pop()); reindex(); if(sel && !byId[sel]) sel = null; render(); save(); }
+function redo(){ if(!redoStack.length) return; undoStack.push(JSON.stringify(map.nodes)); map.nodes = JSON.parse(redoStack.pop()); reindex(); render(); save(); }
+
+/* ---------- วาด ---------- */
+const els = {};
+function render(){
+  for(const id in els){ if(!byId[id]){ els[id].remove(); delete els[id]; } }
+  map.nodes.forEach(n => {
+    let el = els[n.id];
+    if(!el){ el = document.createElement('div'); el.className = 'node'; el.dataset.id = n.id; world.appendChild(el); els[n.id] = el; }
+    const d = depth(n), c = colorOf(n), isRoot = n === map.nodes[0];
+    el.className = 'node ' + (isRoot ? 'root' : !n.parent ? 'free' : d === 1 ? 'l1' : 'deep') + (sel === n.id ? ' sel' : '') + (editing === n.id ? ' editing' : '');
+    el.style.left = n.x + 'px'; el.style.top = n.y + 'px';
+    if(c){ el.style.setProperty('--c', c); el.style.setProperty('--tint', TINT[c] || '#fff'); el.style.setProperty('--glow', rgba(c, .7)); }
+    if(editing !== n.id){
+      el.textContent = n.text;
+    }
+  });
+  drawEdges(); placeTools(); applyView();
+}
+function drawEdges(){
+  let h = '';
+  map.nodes.forEach(n => {
+    if(!n.parent || !byId[n.parent]) return;
+    const p = byId[n.parent], pe = els[p.id], ce = els[n.id]; if(!pe || !ce) return;
+    const dir = n.x >= p.x ? 1 : -1;
+    const x1 = p.x + dir * pe.offsetWidth / 2, y1 = p.y, x2 = n.x - dir * ce.offsetWidth / 2, y2 = n.y;
+    const mx = (x1 + x2) / 2;
+    const ec = colorOf(n) || '#2b2621';
+    h += `<path d="M${x1} ${y1} C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}" stroke="${ec}" style="--g:${rgba(ec, .55)}"/>`;
+  });
+  svg.innerHTML = h;
+}
+function applyView(){
+  world.style.transform = `translate(${view.x}px,${view.y}px) scale(${view.z})`;
+  const g = 24 * view.z, G = g * 5;
+  board.style.backgroundSize = `${G}px ${G}px,${G}px ${G}px,${g}px ${g}px,${g}px ${g}px`;
+  board.style.backgroundPosition = `${view.x}px ${view.y}px`;
+  $('#zlabel').textContent = Math.round(view.z * 100) + '%';
+  placeTools();
+}
+function placeTools(){
+  const t = $('#tools'); $('#swatches').hidden = true;
+  if(!sel || editing || !els[sel]){ t.hidden = true; return; }
+  const r = els[sel].getBoundingClientRect();
+  t.hidden = false; t.style.left = (r.left + r.width / 2) + 'px'; t.style.top = (r.bottom + 14) + 'px';
+  t.querySelector('[data-t=del]').hidden = byId[sel] === map.nodes[0];
+}
+
+/* ---------- เพิ่ม / แก้ / ลบ ---------- */
+function measure(id){ const e = els[id]; return e ? {w:e.offsetWidth, h:e.offsetHeight} : {w:120, h:40}; }
+function addChild(pid){
+  const p = byId[pid]; commit();
+  const ks = kids(pid), isRoot = p === map.nodes[0];
+  let dir = sideOf(p);
+  if(isRoot){ const r = ks.filter(k => k.x >= p.x).length, l = ks.length - r; dir = r <= l ? 1 : -1; }
+  const sameSide = ks.filter(k => (k.x >= p.x ? 1 : -1) === dir);
+  const pw = measure(pid).w, gap = isRoot ? 90 : 60;
+  const y = sameSide.length ? Math.max(...sameSide.map(k => k.y + measure(k.id).h / 2)) + 34 : p.y;
+  const n = {id:uid(), parent:pid, text:'', x:p.x + dir * (pw / 2 + gap + 70), y};
+  map.nodes.push(n); reindex(); sel = n.id; render(); startEdit(n.id, true);
+}
+function addSibling(id){
+  const n = byId[id]; if(!n.parent) return addChild(id);
+  const p = byId[n.parent]; commit();
+  const s = {id:uid(), parent:p.id, text:'', x:n.x, y:n.y + measure(id).h / 2 + 34};
+  // ดันกล่องที่อยู่ข้างล่างลงไปหน่อย จะได้ไม่ทับ
+  kids(p.id).filter(k => k !== n && (k.x >= p.x) === (n.x >= p.x) && k.y > n.y).forEach(k => subtree(k.id).forEach(i => byId[i].y += 50));
+  map.nodes.push(s); reindex(); sel = s.id; render(); startEdit(s.id, true);
+}
+function addFree(x, y){ commit(); const n = {id:uid(), parent:null, text:'', x, y}; map.nodes.push(n); reindex(); sel = n.id; render(); startEdit(n.id, true); }
+function del(id){
+  const n = byId[id]; if(!n || n === map.nodes[0]) return;
+  const ids = subtree(id);
+  if(ids.length > 1 && !confirm(`ลบ “${n.text || 'กล่องนี้'}” พร้อมกิ่งย่อยอีก ${ids.length - 1} กล่อง?\n(กด Ctrl+Z ย้อนกลับได้)`)) return;
+  commit(); const set = new Set(ids); map.nodes = map.nodes.filter(x => !set.has(x.id)); reindex();
+  sel = n.parent || null; render(); save();
+}
+function startEdit(id, isNew){
+  const el = els[id], n = byId[id]; if(!el) return;
+  editing = id; el.classList.add('editing'); el.contentEditable = 'plaintext-only'; el.textContent = n.text;
+  el.dataset.before = n.text; el.dataset.isNew = isNew ? '1' : '';
+  placeTools(); el.focus();
+  const r = document.createRange(); r.selectNodeContents(el); const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+}
+function endEdit(cancel){
+  if(!editing) return; const id = editing, el = els[id], n = byId[id];
+  editing = null; el.contentEditable = 'false'; el.classList.remove('editing');
+  const text = cancel ? el.dataset.before : el.textContent.replace(/\n+$/, '');
+  if(!text.trim() && el.dataset.isNew){ map.nodes = map.nodes.filter(x => x.id !== id); undoStack.pop(); reindex(); sel = n.parent || null; render(); return; }
+  if(!cancel && text !== n.text){ if(!el.dataset.isNew) commit(); n.text = text; save(); }
+  else if(el.dataset.isNew) save();
+  render();
+}
+
+/* ---------- จัดเรียงอัตโนมัติ (ต้นไม้แยกซ้าย-ขวา) ---------- */
+function arrange(){
+  const r = map.nodes[0]; commit();
+  const top = kids(r.id), right = [], left = [];
+  top.forEach(k => (k.x >= r.x ? right : left).push(k));
+  // แบ่งให้สองฝั่งพอๆ กัน ถ้าฝั่งเดียวหนักเกิน
+  const weight = k => subtree(k.id).length;
+  const sum = a => a.reduce((s, k) => s + weight(k), 0);
+  while(right.length > 1 && sum(right) - sum(left) > weight(right[right.length - 1])) left.push(right.pop());
+  while(left.length > 1 && sum(left) - sum(right) > weight(left[left.length - 1])) right.push(left.pop());
+  const GAPY = 22, GAPX = 64;
+  const hOf = id => { const ks = kids(id); const own = measure(id).h + GAPY; if(!ks.length) return own; return Math.max(own, ks.reduce((s, k) => s + hOf(k.id), 0)); };
+  function place(id, x, y, dir){
+    const n = byId[id]; n.x = x; n.y = y;
+    const ks = kids(id).sort((a, b) => a.y - b.y); if(!ks.length) return;
+    const total = ks.reduce((s, k) => s + hOf(k.id), 0); let cy = y - total / 2;
+    const w = measure(id).w;
+    ks.forEach(k => { const h = hOf(k.id); place(k.id, x + dir * (w / 2 + GAPX + measure(k.id).w / 2), cy + h / 2, dir); cy += h; });
+  }
+  [[right, 1], [left, -1]].forEach(([side, dir]) => {
+    side.sort((a, b) => a.y - b.y);
+    const total = side.reduce((s, k) => s + hOf(k.id), 0); let cy = r.y - total / 2;
+    side.forEach(k => { const h = hOf(k.id); place(k.id, r.x + dir * (measure(r.id).w / 2 + 90 + measure(k.id).w / 2), cy + h / 2, dir); cy += h; });
+  });
+  render(); save(); toast('จัดเรียงแล้ว · Ctrl+Z ย้อนกลับได้');
+}
+
+/* ---------- มุมมอง ---------- */
+const bx = () => board.getBoundingClientRect().left;   // กระดาษเริ่มหลังแถบข้าง
+const toWorld = (sx, sy) => ({x:(sx - bx() - view.x) / view.z, y:(sy - view.y) / view.z});
+function zoomAt(f, sx, sy){
+  const z = Math.min(2.5, Math.max(.25, view.z * f)); const w = toWorld(sx, sy);
+  view.z = z; view.x = sx - bx() - w.x * z; view.y = sy - w.y * z; applyView(); saveView();
+}
+function fit(){
+  if(!map || !map.nodes.length) return;
+  if(board.clientWidth < 50 || innerHeight < 50){ addEventListener('resize', fit, {once:true}); return; }   // หน้ายังซ่อนอยู่ รอให้มีขนาดก่อน
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  map.nodes.forEach(n => { const m = measure(n.id); x0 = Math.min(x0, n.x - m.w / 2); x1 = Math.max(x1, n.x + m.w / 2); y0 = Math.min(y0, n.y - m.h / 2); y1 = Math.max(y1, n.y + m.h / 2); });
+  const W = board.clientWidth, H = innerHeight - 90, pad = 80;
+  view.z = Math.min(1.3, Math.max(.25, Math.min((W - pad * 2) / (x1 - x0 || 1), (H - pad * 2) / (y1 - y0 || 1))));
+  view.x = W / 2 - (x0 + x1) / 2 * view.z; view.y = 90 + H / 2 - (y0 + y1) / 2 * view.z; applyView(); saveView();
+}
+let viewTimer = null;
+function saveView(){ clearTimeout(viewTimer); viewTimer = setTimeout(() => { if(map){ map.view = {...view}; save(); } }, 600); }
+
+/* ---------- เมาส์ ---------- */
+let drag = null;
+board.addEventListener('pointerdown', e => {
+  if(e.button !== 0) return;
+  const el = e.target.closest('.node');
+  if(el && editing === el.dataset.id) return;
+  if(editing) endEdit(false);
+  if(el){
+    const id = el.dataset.id; sel = id; render();
+    const ids = subtree(id), start = ids.map(i => ({i, x:byId[i].x, y:byId[i].y}));
+    drag = {type:'node', id, sx:e.clientX, sy:e.clientY, start, moved:false};
+  } else {
+    sel = null; render();
+    drag = {type:'pan', sx:e.clientX, sy:e.clientY, vx:view.x, vy:view.y};
+    board.classList.add('panning');
+  }
+  board.setPointerCapture(e.pointerId);
+});
+board.addEventListener('pointermove', e => {
+  if(!drag) return;
+  const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+  if(drag.type === 'pan'){ view.x = drag.vx + dx; view.y = drag.vy + dy; applyView(); return; }
+  if(!drag.moved && Math.abs(dx) + Math.abs(dy) < 4) return;
+  if(!drag.moved){ commit(); drag.moved = true; $('#tools').hidden = true; }
+  drag.start.forEach(s => { byId[s.i].x = s.x + dx / view.z; byId[s.i].y = s.y + dy / view.z; });
+  // วางทับกล่องอื่น = ย้ายไปเป็นกิ่งของกล่องนั้น
+  const own = new Set(drag.start.map(s => s.i));
+  els[drag.id].style.pointerEvents = 'none';
+  const under = document.elementFromPoint(e.clientX, e.clientY)?.closest('.node');
+  els[drag.id].style.pointerEvents = '';
+  Object.values(els).forEach(x => x.classList.remove('drop'));
+  drag.target = under && !own.has(under.dataset.id) ? under.dataset.id : null;
+  if(drag.target) els[drag.target].classList.add('drop');
+  drag.start.forEach(s => { els[s.i].style.left = byId[s.i].x + 'px'; els[s.i].style.top = byId[s.i].y + 'px'; });
+  drawEdges();
+});
+board.addEventListener('pointerup', e => {
+  board.classList.remove('panning');
+  if(!drag) return; const d = drag; drag = null;
+  if(d.type === 'pan'){ if(Math.abs(e.clientX - d.sx) + Math.abs(e.clientY - d.sy) > 3) saveView(); return; }
+  Object.values(els).forEach(x => x.classList.remove('drop'));
+  if(d.moved){
+    const n = byId[d.id];
+    if(d.target && n !== map.nodes[0]){
+      n.parent = d.target; const t = byId[d.target];
+      const dir = t === map.nodes[0] ? (n.x >= t.x ? 1 : -1) : sideOf(t);
+      const dx = t.x + dir * (measure(t.id).w / 2 + 60 + measure(n.id).w / 2) - n.x, dy = t.y + 40 - n.y;
+      subtree(n.id).forEach(i => { byId[i].x += dx; byId[i].y += dy; });
+      toast('ย้ายไปเป็นกิ่งของ “' + (t.text || '…').slice(0, 20) + '”');
+    }
+    render(); save();
+  }
+});
+board.addEventListener('dblclick', e => {
+  const el = e.target.closest('.node');
+  if(el){ if(editing !== el.dataset.id) startEdit(el.dataset.id); return; }
+  const w = toWorld(e.clientX, e.clientY); addFree(w.x, w.y);
+});
+board.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.deltaY < 0 ? 1.1 : 1 / 1.1, e.clientX, e.clientY); }, {passive:false});
+
+/* ---------- แป้นพิมพ์ ---------- */
+function nav(dx, dy){
+  const c = byId[sel]; if(!c) return;
+  let best = null, bd = Infinity;
+  map.nodes.forEach(n => {
+    if(n === c) return; const vx = n.x - c.x, vy = n.y - c.y;
+    if(dx && Math.sign(vx) !== dx) return; if(dy && Math.sign(vy) !== dy) return;
+    const along = dx ? Math.abs(vx) : Math.abs(vy), across = dx ? Math.abs(vy) : Math.abs(vx);
+    const score = along + across * 2.5; if(score < bd){ bd = score; best = n; }
+  });
+  if(best){ sel = best.id; render(); }
+}
+document.addEventListener('keydown', e => {
+  if(!$('#helpVeil').hidden){ if(e.key === 'Escape') closeVeils(); return; }
+  if(editing){
+    if(e.isComposing) return;
+    if(e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); const id = editing; endEdit(false); if(byId[id]) sel = id; render(); }
+    else if(e.key === 'Escape'){ e.preventDefault(); endEdit(true); }
+    else if(e.key === 'Tab'){ e.preventDefault(); const id = editing; endEdit(false); if(byId[id]) addChild(id); }
+    return;
+  }
+  if(e.target.closest && e.target.closest('input,textarea')) return;
+  const k = e.key, ctrl = e.ctrlKey || e.metaKey;
+  if(ctrl && k.toLowerCase() === 'z' && !e.shiftKey){ e.preventDefault(); return undo(); }
+  if(ctrl && (k.toLowerCase() === 'y' || (k.toLowerCase() === 'z' && e.shiftKey))){ e.preventDefault(); return redo(); }
+  if(ctrl && k === '0'){ e.preventDefault(); return fit(); }
+  if(!sel){ if(k === 'Tab' || k === 'Enter'){ e.preventDefault(); sel = map.nodes[0].id; render(); } return; }
+  if(k === 'Tab'){ e.preventDefault(); addChild(sel); }
+  else if(k === 'Enter'){ e.preventDefault(); addSibling(sel); }
+  else if(k === 'F2' || k === ' '){ e.preventDefault(); startEdit(sel); }
+  else if(k === 'Delete' || k === 'Backspace'){ e.preventDefault(); del(sel); }
+  else if(k === 'ArrowLeft'){ e.preventDefault(); nav(-1, 0); }
+  else if(k === 'ArrowRight'){ e.preventDefault(); nav(1, 0); }
+  else if(k === 'ArrowUp'){ e.preventDefault(); nav(0, -1); }
+  else if(k === 'ArrowDown'){ e.preventDefault(); nav(0, 1); }
+  else if(k === 'Escape'){ sel = null; render(); }
+});
+document.addEventListener('focusout', e => { if(editing && e.target === els[editing]) setTimeout(() => { if(editing && document.activeElement !== els[editing]) endEdit(false); }, 0); });
+
+/* ---------- แถบเครื่องมือ ---------- */
+$('#tools').addEventListener('click', e => {
+  const b = e.target.closest('button'); if(!b || !sel) return;
+  const t = b.dataset.t;
+  if(t === 'edit') startEdit(sel);
+  if(t === 'child') addChild(sel);
+  if(t === 'sib') addSibling(sel);
+  if(t === 'del') del(sel);
+  if(t === 'color'){
+    const sw = $('#swatches'), r = b.getBoundingClientRect();
+    sw.innerHTML = PAL.map(c => `<button style="background:${c}" data-c="${c}" aria-label="สี"></button>`).join('') + '<button data-c="" title="สีอัตโนมัติ" style="background:#fff">↺</button>';
+    sw.hidden = false; sw.style.left = (r.left + r.width / 2) + 'px'; sw.style.top = (r.bottom + 12) + 'px';
+  }
+});
+$('#swatches').addEventListener('click', e => {
+  const b = e.target.closest('button'); if(!b || !sel) return;
+  commit(); const n = byId[sel];
+  const target = n.parent && byId[n.parent] && byId[n.parent].parent ? l1(n) : n;   // เปลี่ยนสีทั้งกิ่ง
+  if(b.dataset.c) target.color = b.dataset.c; else delete target.color;
+  render(); save();
+});
+
+/* ---------- ที่เก็บข้อมูล: localStorage ของเบราว์เซอร์ (1 แผนผัง = 1 คีย์) ---------- */
+const PRE = 'phaenphang:map:';
+const nowIso = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 19); };
+const store = {
+  get(id){ try{ return JSON.parse(localStorage.getItem(PRE + id)); }catch(e){ return null; } },
+  put(rec){ rec.updated = nowIso(); localStorage.setItem(PRE + rec.id, JSON.stringify(rec)); return rec; },
+  del(id){ localStorage.removeItem(PRE + id); },
+  list(){
+    const out = [];
+    for(let i = 0; i < localStorage.length; i++){
+      const k = localStorage.key(i); if(!k.startsWith(PRE)) continue;
+      const m = this.get(k.slice(PRE.length));
+      if(m && Array.isArray(m.nodes) && m.nodes.length) out.push({id:m.id, title:m.title, updated:m.updated, nodes:m.nodes.length});
+    }
+    return out.sort((a, b) => (b.updated || '').localeCompare(a.updated || ''));
+  },
+  create(title, nodes){ return this.put({id:uid() + uid(), title, created:nowIso(), nodes:nodes || [{id:uid(), parent:null, text:title, x:0, y:0}]}); }
+};
+// ตรวจไฟล์ที่นำเข้า: รับเฉพาะข้อมูลที่รู้จัก กันไฟล์เสียหรือไฟล์แปลกปลอม
+function cleanNodes(raw){
+  if(!Array.isArray(raw) || !raw.length || raw.length > 5000) return null;
+  const ids = new Map(), out = [];
+  for(const n of raw){
+    if(!n || typeof n.id !== 'string' || ids.has(n.id) || typeof n.text !== 'string' || !Number.isFinite(n.x) || !Number.isFinite(n.y)) return null;
+    const c = {id:uid(), parent:n.parent || null, text:n.text, x:n.x, y:n.y};
+    if(PAL.includes(n.color)) c.color = n.color;
+    ids.set(n.id, c); out.push(c);
+  }
+  for(const c of out) c.parent = c.parent && ids.has(c.parent) ? ids.get(c.parent).id : null;
+  out[0].parent = null;
+  const by = Object.fromEntries(out.map(n => [n.id, n]));
+  for(const c of out){ const seen = new Set(); for(let n = c; n; n = by[n.parent]){ if(seen.has(n.id)) return null; seen.add(n.id); } }
+  return out;
+}
+
+/* ---------- บันทึก / หลายแผนผัง ---------- */
+const status = t => $('#status').textContent = t;
+function save(){ dirty = true; status('กำลังพิมพ์…'); clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 600); }
+async function saveNow(){
+  clearTimeout(saveTimer); if(!map || !dirty) return; dirty = false; status('กำลังบันทึก…');
+  try{
+    const j = store.put({id:map.id, created:map.created, title:$('#mapTitle').value, nodes:map.nodes, view:map.view || view}); status('บันทึกแล้ว · ' + j.updated.slice(11, 16));
+    const me = mapList.find(m => m.id === map.id); if(me){ me.updated = j.updated; me.nodes = map.nodes.length; me.title = $('#mapTitle').value; mapList.sort((a, b) => (b.updated || '').localeCompare(a.updated || '')); renderSide(); }
+  }catch(e){ dirty = true; status('บันทึกไม่สำเร็จ · กดส่งออกเก็บไว้ก่อน'); saveTimer = setTimeout(saveNow, 4000); }
+}
+addEventListener('pagehide', saveNow);
+document.addEventListener('visibilitychange', () => { if(document.hidden) saveNow(); });
+$('#mapTitle').addEventListener('input', () => { if(map.nodes[0] && (!map.nodes[0].text || map.nodes[0].text === map.title)) { map.nodes[0].text = $('#mapTitle').value; render(); } map.title = $('#mapTitle').value; save(); renderSide(); });
+
+async function openMap(id){
+  await saveNow();
+  const rec = store.get(id); if(!rec) return false;
+  map = rec; reindex(); undoStack = []; redoStack = []; sel = null; editing = null;
+  Object.values(els).forEach(e => e.remove()); for(const k in els) delete els[k];
+  $('#mapTitle').value = map.title || '';
+  try{ localStorage.setItem('plannerMap', id); }catch(e){}
+  render();
+  if(map.view && (map.view.x || map.view.y)){ view = {...map.view}; applyView(); } else fit();
+  status(map.updated ? 'บันทึกแล้ว · ' + map.updated.slice(11, 16) : 'พร้อมใช้งาน');
+  return true;
+}
+async function newMap(title){
+  const m = store.create(title); await openMap(m.id); sel = map.nodes[0].id; render(); return m;
+}
+/* ---------- แถบรายการแผนผังด้านซ้าย ---------- */
+let mapList = [];
+const TF = new Intl.DateTimeFormat('th-TH', {day:'numeric', month:'short'});
+function groupOf(iso){
+  if(!iso) return 'ก่อนหน้านั้น';
+  const d = new Date(iso), t = new Date(); t.setHours(0, 0, 0, 0);
+  const days = Math.floor((t - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
+  return days <= 0 ? 'วันนี้' : days === 1 ? 'เมื่อวาน' : days < 7 ? '7 วันที่ผ่านมา' : days < 30 ? '30 วันที่ผ่านมา' : 'ก่อนหน้านั้น';
+}
+async function loadSide(){ mapList = store.list(); renderSide(); }
+function renderSide(){
+  const q = $('#sideSearch').value.trim().toLowerCase();
+  const list = mapList.map(m => map && m.id === map.id ? {...m, title:$('#mapTitle').value} : m)
+    .filter(m => !q || (m.title || '').toLowerCase().includes(q));
+  let html = '', last = null;
+  list.forEach(m => {
+    const g = groupOf(m.updated);
+    if(g !== last){ html += `<div class="side-group">${g}</div>`; last = g; }
+    const cur = map && m.id === map.id;
+    html += `<div class="side-item${cur ? ' cur' : ''}" data-open="${m.id}" title="${esc(m.title || 'ไม่มีชื่อ')} · ${m.nodes} กล่อง · ${m.updated ? TF.format(new Date(m.updated)) : ''}">
+      <span class="t">${esc(m.title || 'ไม่มีชื่อ')}</span><span class="n">${m.nodes}</span>
+      <button class="rn" data-ren="${m.id}" title="เปลี่ยนชื่อ" aria-label="เปลี่ยนชื่อ ${esc(m.title || 'ไม่มีชื่อ')}">✎</button>
+      <button class="x" data-del="${m.id}" title="ลบ" aria-label="ลบ ${esc(m.title || 'ไม่มีชื่อ')}">×</button></div>`;
+  });
+  $('#sideList').innerHTML = html || `<div class="side-empty">${q ? 'ไม่เจอแผนผังที่ชื่อมีคำนี้' : 'ยังไม่มีแผนผัง'}</div>`;
+}
+$('#sideSearch').addEventListener('input', renderSide);
+// เปลี่ยนชื่อแผนผัง (ทั้งอันที่เปิดอยู่ และอันอื่นในรายการ)
+async function renameMap(id, title){
+  title = title.trim().slice(0, 120); if(!title) return;
+  if(map && id === map.id){ $('#mapTitle').value = title; $('#mapTitle').dispatchEvent(new Event('input')); await saveNow(); return; }
+  try{ const m = store.get(id); if(m) store.put({...m, title}); }catch(e){ toast('เปลี่ยนชื่อไม่สำเร็จ'); }
+  await loadSide();
+}
+function inlineRename(item){
+  const id = item.dataset.open, t = item.querySelector('.t'); if(!t) return;
+  const old = mapList.find(m => m.id === id)?.title || '';
+  const inp = document.createElement('input'); inp.className = 'ren'; inp.value = old;
+  t.replaceWith(inp); inp.focus(); inp.select();
+  let done = false;
+  const finish = ok => { if(done) return; done = true; if(ok && inp.value.trim() && inp.value.trim() !== old) renameMap(id, inp.value); else renderSide(); };
+  inp.addEventListener('keydown', e => { e.stopPropagation(); if(e.key === 'Enter'){ e.preventDefault(); finish(true); } if(e.key === 'Escape'){ e.preventDefault(); finish(false); } });
+  inp.addEventListener('blur', () => finish(true));
+  inp.addEventListener('click', e => e.stopPropagation());
+}
+$('#sideList').addEventListener('dblclick', e => { const it = e.target.closest('.side-item'); if(it && !e.target.closest('button,input')) inlineRename(it); });
+$('#penTitle').addEventListener('click', () => { $('#mapTitle').focus(); $('#mapTitle').select(); });
+$('#mapTitle').addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); $('#mapTitle').blur(); } });
+$('#sideList').addEventListener('click', async e => {
+  const rn = e.target.closest('[data-ren]');
+  if(rn){ e.stopPropagation(); return inlineRename(rn.closest('.side-item')); }
+  const d = e.target.closest('[data-del]');
+  if(d){
+    e.stopPropagation();
+    const m = mapList.find(x => x.id === d.dataset.del);
+    if(!confirm(`ลบแผนผัง “${m && m.title || 'ไม่มีชื่อ'}”?\nลบแล้วกู้คืนไม่ได้ ถ้าอยากเก็บไว้ให้กดส่งออกก่อน`)) return;
+    store.del(d.dataset.del);
+    if(map && d.dataset.del === map.id){ map = null; dirty = false; const rest = store.list(); if(rest.length) await openMap(rest[0].id); else await newMap('แผนงานของฉัน'); }
+    return loadSide();
+  }
+  const o = e.target.closest('[data-open]');
+  if(o && (!map || o.dataset.open !== map.id)){ await openMap(o.dataset.open); renderSide(); }
+});
+$('#sideNew').addEventListener('click', async () => { await newMap('แผนผังใหม่'); await loadSide(); $('#mapTitle').focus(); $('#mapTitle').select(); });
+function setSide(open){
+  document.body.classList.toggle('side-closed', !open);
+  try{ localStorage.setItem('plannerSide', open ? '1' : '0'); }catch(e){}
+  setTimeout(() => { applyView(); }, 200);
+}
+$('#closeSide').addEventListener('click', () => setSide(false));
+$('#openSide').addEventListener('click', () => setSide(true));
+try{ if(localStorage.getItem('plannerSide') === '0' || innerWidth < 720) document.body.classList.add('side-closed'); }catch(e){}
+function closeVeils(){ $('#helpVeil').hidden = true; }
+document.querySelectorAll('.veil').forEach(v => v.addEventListener('click', e => { if(e.target === v) closeVeils(); }));
+
+/* ---------- ปุ่มอื่นๆ ---------- */
+$('#exportBtn').addEventListener('click', () => {
+  if(!map) return; if(editing) endEdit(false);
+  const title = $('#mapTitle').value.trim() || 'แผนผัง';
+  const url = URL.createObjectURL(new Blob([JSON.stringify({title, nodes:map.nodes}, null, 1)], {type:'application/json'}));
+  const a = document.createElement('a'); a.href = url; a.download = title.replace(/[\\/:*?"<>|]/g, '_') + '.json'; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000); toast('ส่งออกเป็นไฟล์แล้ว');
+});
+$('#importBtn').addEventListener('click', () => $('#importFile').click());
+$('#importFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if(!f) return;
+  let j = null, nodes = null;
+  try{ j = JSON.parse(await f.text()); nodes = cleanNodes(j.nodes); }catch(err){}
+  if(!nodes) return toast('ไฟล์นี้ไม่ใช่แผนผัง หรือไฟล์เสีย');
+  try{
+    const m = store.create(String(j.title || 'แผนผังที่นำเข้า').slice(0, 120), nodes);
+    await openMap(m.id); await loadSide(); toast('นำเข้าแล้ว');
+  }catch(err){ toast('นำเข้าไม่สำเร็จ ที่เก็บในเบราว์เซอร์อาจเต็ม'); }
+});
+$('#arrange').addEventListener('click', arrange);
+$('#helpBtn').addEventListener('click', () => $('#helpVeil').hidden = false);
+$('#helpClose').addEventListener('click', closeVeils);
+$('#zin').addEventListener('click', () => zoomAt(1.2, bx() + board.clientWidth / 2, innerHeight / 2));
+$('#zout').addEventListener('click', () => zoomAt(1 / 1.2, bx() + board.clientWidth / 2, innerHeight / 2));
+$('#fit').addEventListener('click', fit);
+let toastT = null;
+function toast(t){ const el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => el.hidden = true, 2200); }
+addEventListener('resize', placeTools);
+
+/* ---------- เริ่ม ---------- */
+(async () => {
+  loadSide();
+  let id = null; try{ id = localStorage.getItem('plannerMap'); }catch(e){}
+  const list = store.list();
+  if(id && list.some(m => m.id === id) && await openMap(id)) return;
+  if(list.length) await openMap(list[0].id);
+  else { await newMap('แผนงานของฉัน'); await loadSide(); $('#helpVeil').hidden = false; }
+})();
+</script>
+</body>
+</html>
